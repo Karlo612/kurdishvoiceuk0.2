@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kurdish Voice UK - Interactive History</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sans: ['Source Sans 3', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .timeline-item:hover .dot { transform: scale(1.5); background-color: #dc2626; }
+    .tab-active { border-bottom: 2px solid #dc2626; color: #dc2626; }
+    .card:hover { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04); }
+    .source-card:hover { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04); }
+
+    /* Gallery */
+    .media-gallery { margin-top: 0.5rem; }
+    .media-hero { border-radius: 0.5rem; border: 1px solid rgb(226 232 240); box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow: hidden; background: rgb(241 245 249); }
+    .media-hero figure { margin: 0; }
+    .media-hero-img { width: 100%; display: block; cursor: pointer; transition: opacity 0.2s; }
+    .media-hero-img:hover { opacity: 0.95; }
+    .media-hero figcaption { padding: 0.75rem 1rem; background: rgb(248 250 252); font-size: 0.875rem; color: rgb(71 85 105); line-height: 1.5; }
+    .media-hero figcaption a { color: rgb(100 116 139); text-decoration: underline; }
+    .media-hero figcaption a:hover { color: #dc2626; }
+    .media-type-map { min-height: 18rem; object-fit: contain; aspect-ratio: auto; }
+    .media-type-portrait { aspect-ratio: 3/4; object-fit: cover; }
+    .media-type-photo { aspect-ratio: 16/9; object-fit: cover; }
+
+    .media-thumbnails { display: flex; gap: 0.5rem; margin-top: 0.75rem; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+    .media-thumbnails button { flex: 0 0 auto; width: 5rem; height: 3.75rem; border-radius: 0.375rem; overflow: hidden; border: 2px solid transparent; cursor: pointer; padding: 0; background: rgb(241 245 249); transition: border-color 0.2s, box-shadow 0.2s; }
+    .media-thumbnails button:hover { border-color: rgb(203 213 225); }
+    .media-thumbnails button:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }
+    .media-thumbnails button[aria-current="true"] { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
+    .media-thumbnails button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-thumb-btn-video { position: relative; display: flex; align-items: center; justify-content: center; }
+    .media-thumb-btn-video::after { content: "▶"; position: absolute; color: white; font-size: 1.25rem; text-shadow: 0 0 6px rgba(0,0,0,0.9); }
+    .media-thumb-btn-video { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
+
+    /* Visual tier hierarchy */
+    .media-hero-foundational .media-hero-img { min-height: 22rem; }
+    .media-hero-contextual .media-hero-img { min-height: 14rem; max-height: 20rem; }
+    @media (min-width: 768px) { .media-hero-foundational .media-hero-img { min-height: 26rem; } }
+
+    /* Collapsible archive */
+    .media-archive { margin-top: 0.75rem; }
+    .media-archive-toggle { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: rgb(100 116 139); cursor: pointer; background: none; border: none; padding: 0.25rem 0; }
+    .media-archive-toggle:hover { color: #dc2626; }
+    .media-archive-toggle:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }
+    .media-archive-toggle .chevron { display: inline-block; transition: transform 0.2s; }
+    .media-archive-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+    .media-archive-panel { display: none; overflow: hidden; }
+    .media-archive-panel.is-open { display: block; }
+    .media-archive-panel .media-thumbnails { margin-top: 0.5rem; }
+
+    /* Lightbox */
+    .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; padding: 2rem; }
+    .lightbox.is-open { display: flex; }
+    .lightbox__inner { position: relative; max-width: 90vw; max-height: 90vh; display: flex; align-items: center; justify-content: center; }
+    .lightbox__img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+    .lightbox__caption { position: absolute; bottom: -3rem; left: 0; right: 0; text-align: center; color: white; font-size: 0.875rem; padding: 0.5rem; }
+    .lightbox__caption a { color: rgb(147 197 253); }
+    .lightbox__caption a:hover { text-decoration: underline; }
+    .lightbox__close { position: absolute; top: -2.5rem; right: 0; width: 2.5rem; height: 2.5rem; border: none; background: rgba(255,255,255,0.2); color: white; border-radius: 50%; cursor: pointer; font-size: 1.25rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+    .lightbox__close:hover { background: rgba(255,255,255,0.3); }
+    .lightbox__close:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    .lightbox__prev, .lightbox__next { position: absolute; top: 50%; transform: translateY(-50%); width: 3rem; height: 3rem; border: none; background: rgba(255,255,255,0.2); color: white; border-radius: 50%; cursor: pointer; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; }
+    .lightbox__prev { left: -4rem; }
+    .lightbox__next { right: -4rem; }
+    .lightbox__prev:hover, .lightbox__next:hover { background: rgba(255,255,255,0.3); }
+    .lightbox__prev:focus-visible, .lightbox__next:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    .lightbox__zoom { position: absolute; top: -2.5rem; left: 0; width: 2.5rem; height: 2.5rem; border: none; background: rgba(255,255,255,0.2); color: white; border-radius: 50%; cursor: pointer; font-size: 1rem; }
+    .lightbox__zoom:hover { background: rgba(255,255,255,0.3); }
+    .lightbox__zoom:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    @media (max-width: 640px) { .lightbox__prev { left: 0.5rem; } .lightbox__next { right: 0.5rem; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <h1 class="font-bold text-xl sm:text-2xl tracking-tight text-red-600">KURDISH VOICE UK</h1>
+      <nav class="flex flex-wrap gap-2 sm:gap-6 text-sm font-medium">
+        <button onclick="showTab('history')" id="tab-history" class="tab-btn tab-active py-2 px-1">History</button>
+        <button onclick="showTab('treaties')" id="tab-treaties" class="tab-btn py-2 px-1">Treaties</button>
+        <button onclick="showTab('diaspora')" id="tab-diaspora" class="tab-btn py-2 px-1">Community</button>
+        <button onclick="showTab('sources')" id="tab-sources" class="tab-btn py-2 px-1">Sources</button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="bg-gradient-to-b from-slate-100 to-slate-50 py-16 px-4 sm:px-6">
+    <div class="max-w-6xl mx-auto text-center">
+      <h2 class="font-serif text-4xl sm:text-5xl font-semibold text-slate-800 mb-4">The British-Kurdish Partnership</h2>
+      <p class="font-sans text-lg text-slate-600 max-w-2xl mx-auto">A century of shared history, treaties, and civic integration. UK support has been humanitarian and military rather than political recognition of Kurdish statehood.</p>
+    </div>
+  </section>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-12 bg-gradient-to-b from-slate-50 to-white">
+    <section id="content-history" class="tab-content">
+      <h2 class="font-serif text-4xl font-semibold text-slate-800 mb-10">The British-Kurdish Timeline</h2>
+      <div class="relative border-l-2 border-slate-300 ml-6 space-y-14">
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1916: Sykes–Picot Agreement</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed">The secret UK–France agreement (16 May 1916) partitions Ottoman territories into colonial spheres. British negotiator <strong>Mark Sykes</strong>—considered an expert on Kurds—argued in correspondence that Kurds were not ready for self-government. Kurdish lands are divided between British and French zones, contributing to the territorial configuration that shaped subsequent Kurdish statelessness.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Primary Source</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-foundational" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/640px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/320px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/640px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/960px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/80px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg" data-alt="Sykes-Picot Agreement map showing partition of Ottoman territories" data-caption="Sykes–Picot Agreement map (8 May 1916)." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/640px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/320px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/640px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg/960px-Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Sykes-Picot Agreement map showing partition of Ottoman territories" class="media-hero-img media-type-map" loading="eager">
+                </div>
+                <figcaption>Sykes–Picot Agreement map (8 May 1916). <a href="https://commons.wikimedia.org/wiki/File:Sykes_Picot_Agreement_Map_signed_8_May_1916.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Ottoman_Kurdistan_Vilayets.jpg/640px-Ottoman_Kurdistan_Vilayets.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Ottoman_Kurdistan_Vilayets.jpg/80px-Ottoman_Kurdistan_Vilayets.jpg" data-alt="Ottoman Kurdistan administrative divisions showing Northern and Southern vilayets" data-caption="Ottoman Kurdistan — Northern and Southern vilayets. Pre–WWI administrative divisions." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Ottoman_Kurdistan_Vilayets.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open Ottoman administrative map of Kurdistan"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Ottoman_Kurdistan_Vilayets.jpg/80px-Ottoman_Kurdistan_Vilayets.jpg" alt="Ottoman Kurdistan administrative map" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Mark_Sykes00.jpg/640px-Mark_Sykes00.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Mark_Sykes00.jpg/80px-Mark_Sykes00.jpg" data-alt="Mark Sykes, British negotiator of the Sykes–Picot Agreement" data-caption="Mark Sykes, British negotiator of the Sykes–Picot Agreement." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Mark_Sykes00.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open portrait of Mark Sykes"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Mark_Sykes00.jpg/80px-Mark_Sykes00.jpg" alt="Mark Sykes portrait" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Fran%C3%A7ois_Georges-Picot_cropped.JPG/640px-Fran%C3%A7ois_Georges-Picot_cropped.JPG" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Fran%C3%A7ois_Georges-Picot_cropped.JPG/80px-Fran%C3%A7ois_Georges-Picot_cropped.JPG" data-alt="François Georges-Picot, French negotiator of the Sykes–Picot Agreement" data-caption="François Georges-Picot, French negotiator of the Sykes–Picot Agreement." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Fran%C3%A7ois_Georges-Picot_cropped.JPG" data-source-name="View on Wikimedia Commons" aria-label="Open portrait of François Georges-Picot"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Fran%C3%A7ois_Georges-Picot_cropped.JPG/80px-Fran%C3%A7ois_Georges-Picot_cropped.JPG" alt="François Georges-Picot portrait" loading="lazy"></button>
+            </div>
+            <div class="media-archive">
+              <button type="button" class="media-archive-toggle" aria-expanded="false" aria-controls="archive-sykes-picot" id="toggle-sykes-picot" onclick="toggleArchive(this)">
+                <span class="chevron">›</span> Pre-Partition Cartography (9 maps)
+              </button>
+              <div class="media-archive-panel" id="archive-sykes-picot" role="region" aria-labelledby="toggle-sykes-picot">
+                <div class="media-thumbnails">
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg/640px-Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg/80px-Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg" data-alt="Daniel Keller Asiae nova descriptio 1590, Kurdistan region" data-caption="1590 — Daniel Keller, Asiae nova descriptio (Antwerp). Kurdistan region during the Ottoman Empire." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Daniel_Keller._Asiae_nova_descriptio_(Antwerpen,_1590).LU11.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1590 Keller map of Asia"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg/80px-Daniel_Keller._Asiae_nova_descriptio_%28Antwerpen%2C_1590%29.LU11.jpg" alt="1590 Keller map of Asia" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/1684_Curdistan_Diarbeck_map.jpg/640px-1684_Curdistan_Diarbeck_map.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/1684_Curdistan_Diarbeck_map.jpg/80px-1684_Curdistan_Diarbeck_map.jpg" data-alt="1684 Curdistan and Diarbeck map by Alain Manesson Mallet" data-caption="1684 map of Curdistan (Kurdistan) and Diarbeck by Alain Manesson Mallet." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:1684_Curdistan_Diarbeck_map.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1684 Curdistan map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/1684_Curdistan_Diarbeck_map.jpg/80px-1684_Curdistan_Diarbeck_map.jpg" alt="1684 Curdistan map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg/640px-Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg/80px-Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg" data-alt="Map of Iraq region 1685, Alain Manesson Mallet" data-caption="1685 — Map of the Iraq region from Alain Manesson Mallet, Description de L'Universe." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Map_of_the_Iraq_region,_Description_de_L'Universe_(Alain_Manesson_Mallet,_1685).jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1685 Iraq region map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg/80px-Map_of_the_Iraq_region%2C_Description_de_L%27Universe_%28Alain_Manesson_Mallet%2C_1685%29.jpg" alt="1685 Iraq region map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/%22Turky_in_Asia%22_map_circa_1790s.jpg/640px-%22Turky_in_Asia%22_map_circa_1790s.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/%22Turky_in_Asia%22_map_circa_1790s.jpg/80px-%22Turky_in_Asia%22_map_circa_1790s.jpg" data-alt="Turky in Asia map circa 1790s" data-caption="Circa 1790s — Turky in Asia map. European depiction of Ottoman Asia Minor." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:%22Turky_in_Asia%22_map_circa_1790s.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1790s Turky in Asia map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/%22Turky_in_Asia%22_map_circa_1790s.jpg/80px-%22Turky_in_Asia%22_map_circa_1790s.jpg" alt="1790s Turky in Asia map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg/640px-Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg/80px-Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg" data-alt="Rigobert Bonne Turquie d'Asie 1791" data-caption="1791 — Rigobert Bonne, Turquie d'Asie. French map of Ottoman Asia including Kurdistan." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Rigobert_Bonne._Turquie_d'Asie._1791_(L).jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1791 Rigobert Bonne map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg/80px-Rigobert_Bonne._Turquie_d%27Asie._1791_%28L%29.jpg" alt="1791 Rigobert Bonne map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Cedid_Atlas_%28Kurdistan%29_1803.jpg/640px-Cedid_Atlas_%28Kurdistan%29_1803.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Cedid_Atlas_%28Kurdistan%29_1803.jpg/80px-Cedid_Atlas_%28Kurdistan%29_1803.jpg" data-alt="Cedid Atlas Kurdistan 1803, Ottoman first modern atlas" data-caption="1803 — Cedid Atlas (New Atlas), Istanbul. Ottoman Empire's first modern atlas." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Cedid_Atlas_(Kurdistan)_1803.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1803 Cedid Atlas"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Cedid_Atlas_%28Kurdistan%29_1803.jpg/80px-Cedid_Atlas_%28Kurdistan%29_1803.jpg" alt="1803 Cedid Atlas Kurdistan" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Kurdish_Emirates.jpg/640px-Kurdish_Emirates.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Kurdish_Emirates.jpg/80px-Kurdish_Emirates.jpg" data-alt="Kurdish Emirates map showing distribution of dynasties" data-caption="Kurdish Emirates — Distribution of Kurdish dynasties across history." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Kurdish_Emirates.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open Kurdish Emirates map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Kurdish_Emirates.jpg/80px-Kurdish_Emirates.jpg" alt="Kurdish Emirates map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/1865-1869_Kurdistan.jpg/640px-1865-1869_Kurdistan.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/1865-1869_Kurdistan.jpg/80px-1865-1869_Kurdistan.jpg" data-alt="1865-1869 Kurdistan map by Heinrich Kiepert" data-caption="Kurdistan map (1865–1869) by Heinrich Kiepert." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:1865-1869_Kurdistan.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open Kiepert Kurdistan map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/1865-1869_Kurdistan.jpg/80px-1865-1869_Kurdistan.jpg" alt="1865-1869 Kurdistan map" loading="lazy"></button>
+                  <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Map_of_Northern_Koordistan_%281870%29.jpg/640px-Map_of_Northern_Koordistan_%281870%29.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Map_of_Northern_Koordistan_%281870%29.jpg/80px-Map_of_Northern_Koordistan_%281870%29.jpg" data-alt="Northern Koordistan 1870 map, Frederick Millingen" data-caption="Map of Northern Koordistan (1870) from Frederick Millingen." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Map_of_Northern_Koordistan_(1870).jpg" data-source-name="View on British Library / Wikimedia Commons" aria-label="Open 1870 Northern Koordistan map"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Map_of_Northern_Koordistan_%281870%29.jpg/80px-Map_of_Northern_Koordistan_%281870%29.jpg" alt="1870 Northern Koordistan map" loading="lazy"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1918–1921: Occupation and the Imperial Architects</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed">Britain occupies the Mosul vilayet after Ottoman defeat. <strong>Major Edward Noel</strong> (1919) serves as political officer in Sulaymaniyah, advocates for Kurdish autonomy, and is nicknamed the "Second Lawrence" by the Colonial Office—before being replaced for holding views too sympathetic to Kurdish nationalism. <strong>Gertrude Bell</strong> documents the region through 7,000 archival photos as Oriental Secretary.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Archival Evidence</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/640px-Cairo_Conference_1921.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/320px-Cairo_Conference_1921.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/640px-Cairo_Conference_1921.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/960px-Cairo_Conference_1921.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/80px-Cairo_Conference_1921.jpg" data-alt="Cairo Conference 1921 - Churchill, Bell, Lawrence" data-caption="Cairo Conference 1921. Churchill, Bell, Lawrence." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Cairo_Conference_1921.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/640px-Cairo_Conference_1921.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/320px-Cairo_Conference_1921.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/640px-Cairo_Conference_1921.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cairo_Conference_1921.jpg/960px-Cairo_Conference_1921.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Cairo Conference 1921 - Churchill, Bell, Lawrence and British officials" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Cairo Conference 1921. Churchill, Bell, Lawrence. <a href="https://commons.wikimedia.org/wiki/File:Cairo_Conference_1921.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg/640px-BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg/80px-BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg" data-alt="Gertrude Bell in Iraq 1909" data-caption="Gertrude Bell in Iraq, 1909." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg" data-source-name="View on Gertrude Bell Archive" aria-label="Open portrait of Gertrude Bell in Iraq, 1909"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg/80px-BellK_218_Gertrude_Bell_in_Iraq_in_1909_age_41.jpg" alt="Gertrude Bell in Iraq, 1909" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Churchill_Bell_Lawrence_in_Egypt_1921.jpg/640px-Churchill_Bell_Lawrence_in_Egypt_1921.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Churchill_Bell_Lawrence_in_Egypt_1921.jpg/80px-Churchill_Bell_Lawrence_in_Egypt_1921.jpg" data-alt="Churchill, Bell, Lawrence in Egypt 1921" data-caption="Churchill, Gertrude Bell, and T. E. Lawrence in Egypt, 1921 — shaping Iraq's borders." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Churchill_Bell_Lawrence_in_Egypt_1921.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open photograph of Churchill, Bell and Lawrence in Egypt, 1921"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Churchill_Bell_Lawrence_in_Egypt_1921.jpg/80px-Churchill_Bell_Lawrence_in_Egypt_1921.jpg" alt="Churchill, Gertrude Bell and T. E. Lawrence in Egypt, 1921" loading="lazy"></button>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="https://gertrudebell.ncl.ac.uk/" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">Gertrude Bell Archive (Newcastle)</a>
+            <a href="https://archiveshub.jisc.ac.uk/data/gb186" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">Archives Hub: Bell Collection</a>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1920–1923: Sèvres to Lausanne</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed"><strong>10 Aug 1920:</strong> Treaty of Sèvres gives Kurds first international recognition (Articles 62–64) and a conditional pathway to statehood, subject to plebiscite and League of Nations oversight. <strong>12–30 Mar 1921:</strong> At the Cairo Conference, Churchill and Hubert Young consider a Kurdish buffer state, but <strong>Gertrude Bell</strong>'s advice contributed to the decision to integrate Kurdish regions into Iraq instead. <strong>24 Jul 1923:</strong> Treaty of Lausanne replaces Sèvres, removing all mention of Kurdish autonomy.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Primary Source</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-foundational" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/640px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/320px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/640px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/960px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/80px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png" data-alt="Treaty of Sèvres map partitioning Anatolia, 1920" data-caption="Treaty of Sèvres map partitioning Anatolia (1920) — Kurdish autonomy envisioned." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/640px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/320px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/640px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png/960px-Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Treaty of Sèvres map partitioning Anatolia, 1920" class="media-hero-img media-type-map" loading="lazy">
+                </div>
+                <figcaption>Treaty of Sèvres map partitioning Anatolia (1920) — Kurdish autonomy envisioned. <a href="https://commons.wikimedia.org/wiki/File:Treaty_of_S%C3%A8vres_map_partitioning_Anatolia.png" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Sevres_signing.jpg/640px-Sevres_signing.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Sevres_signing.jpg/80px-Sevres_signing.jpg" data-alt="Ottoman representative signs Treaty of Sèvres" data-caption="The Ottoman representative signs the Treaty of Sèvres, 10 August 1920." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Sevres_signing.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open photograph of Treaty of Sèvres signing, 1920"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Sevres_signing.jpg/80px-Sevres_signing.jpg" alt="Ottoman representative signing Treaty of Sèvres, 10 August 1920" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png/640px-Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png/80px-Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png" data-alt="Map of Turkey after Treaty of Lausanne 1923" data-caption="Map of Turkey after Treaty of Lausanne (1923) — Kurdish autonomy removed." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png" data-source-name="View on Wikimedia Commons" aria-label="Open map of Turkey after Treaty of Lausanne, 1923"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png/80px-Turkey-Greece-Bulgaria_on_Treaty_of_Lausanne.png" alt="Map of Turkey after Treaty of Lausanne, 1923" loading="lazy"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1923–1934: Rebellion and Suppression</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed">Sheikh Mahmud Barzinji rebels and declares a Kurdish kingdom in northern Iraq. British forces capture Sulaymaniyah in 1924. <strong>1932:</strong> Iraq joins the League of Nations without Kurdish autonomy guarantees; Barzan Kurds protest. <strong>1934:</strong> The RAF conducts reconnaissance and bombing missions against Kurdish resistance, enforcing Baghdad's central rule.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Photographic Record</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/640px-Kingdom_of_Kurdistan.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/320px-Kingdom_of_Kurdistan.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/640px-Kingdom_of_Kurdistan.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/960px-Kingdom_of_Kurdistan.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/80px-Kingdom_of_Kurdistan.jpg" data-alt="Kingdom of Kurdistan proclaimed by Sheikh Mahmud Barzinji" data-caption="Kingdom of Kurdistan proclaimed by Sheikh Mahmud Barzinji (1922–1924), during British administration of Iraq." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Kingdom_of_Kurdistan.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/640px-Kingdom_of_Kurdistan.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/320px-Kingdom_of_Kurdistan.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/640px-Kingdom_of_Kurdistan.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kingdom_of_Kurdistan.jpg/960px-Kingdom_of_Kurdistan.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Kingdom of Kurdistan proclaimed by Sheikh Mahmud Barzinji" class="media-hero-img media-type-map" loading="lazy">
+                </div>
+                <figcaption>Kingdom of Kurdistan proclaimed by Sheikh Mahmud Barzinji (1922–1924), during British administration of Iraq. <a href="https://commons.wikimedia.org/wiki/File:Kingdom_of_Kurdistan.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg/640px-Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg/80px-Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg" data-alt="Ahmed Uthman with Sheikh Mahmud Barzinji" data-caption="Ahmed Uthman with Sheikh Mahmud Barzinji, 1927." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open photograph of Ahmed Uthman with Sheikh Mahmud Barzinji, 1927"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg/80px-Ahmed_Uthman_with_Sheik_Mahmud_Barzanji_in_1927.jpg" alt="Ahmed Uthman with Sheikh Mahmud Barzinji, 1927" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/3.7inchHowitzerBarzanOperations1932.jpg/640px-3.7inchHowitzerBarzanOperations1932.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/3.7inchHowitzerBarzanOperations1932.jpg/80px-3.7inchHowitzerBarzanOperations1932.jpg" data-alt="Barzan operations 1932" data-caption="Iraqi Army mountain gun during Barzan operations, June 1932. RAF supported the campaign." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:3.7inchHowitzerBarzanOperations1932.jpg" data-source-name="View on IWM / Wikimedia Commons" aria-label="Open photograph of Barzan operations, June 1932"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/3.7inchHowitzerBarzanOperations1932.jpg/80px-3.7inchHowitzerBarzanOperations1932.jpg" alt="Iraqi Army mountain gun during Barzan operations, June 1932" loading="lazy"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1937–1938: Dersim Massacre</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed">The Turkish military conducts operations in Dersim (Tunceli) against the Kurdish Alevi population. Aerial bombardment, poison gas, and village destruction kill an estimated 13,000–75,000 civilians (estimates vary; terminology remains contested). Kurdish Alevi leader Seyit Rıza is executed in 1937. Turkey apologised for the massacre in 2011. Described by some scholars and human rights organisations as genocide; the UK has not formally recognised the Dersim massacre.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Archival Evidence</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/640px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/320px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/640px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg 640w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/80px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg" data-alt="Dersim region, Kurdish tribal uprising area" data-caption="Ottoman-era map of Dersim region — Kurdish tribal uprising area, 1937–38." data-media-type="map" data-source-url="https://commons.wikimedia.org/wiki/File:Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/640px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/320px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg/640px-Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg 640w" sizes="(max-width: 640px) 100vw, 640px" alt="Dersim region, Kurdish tribal uprising area" class="media-hero-img media-type-map" loading="lazy">
+                </div>
+                <figcaption>Ottoman-era map of Dersim region — Kurdish tribal uprising area, 1937–38. <a href="https://commons.wikimedia.org/wiki/File:Osmanl%C4%B1_D%C3%B6nemi_Dersim_K%C3%BCrt_A%C5%9Firetlerinin_Ayaklanma_B%C3%B6lgesi.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Nuri_Dersimi.jpg/640px-Nuri_Dersimi.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Nuri_Dersimi.jpg/80px-Nuri_Dersimi.jpg" data-alt="Nuri Dersimi" data-caption="Nuri Dersimi (1893–1973), Kurdish participant in Dersim events; chronicler of the massacre." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Nuri_Dersimi.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open portrait of Nuri Dersimi, chronicler of Dersim"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Nuri_Dersimi.jpg/80px-Nuri_Dersimi.jpg" alt="Nuri Dersimi, Kurdish participant and chronicler of Dersim events" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Seyid_Riza_with_his_sons.jpg/640px-Seyid_Riza_with_his_sons.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Seyid_Riza_with_his_sons.jpg/80px-Seyid_Riza_with_his_sons.jpg" data-alt="Seyid Rıza with his sons" data-caption="Seyid Rıza (1863–1937) with his son and son-in-law, 1937. Alevi Kurdish leader executed by Turkey during the Dersim massacre." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Seyid_Riza_with_his_sons.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open photograph of Seyid Rıza with his sons, 1937"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Seyid_Riza_with_his_sons.jpg/80px-Seyid_Riza_with_his_sons.jpg" alt="Seyid Rıza with his sons, 1937" loading="lazy"></button>
+            </div>
+          </div>
+          <div class="mt-4 p-4 rounded-lg bg-slate-50 border border-slate-200">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Official Record</h4>
+            <p class="text-sm text-slate-600 italic leading-relaxed">"If it is necessary to apologise on behalf of the state … I will apologise, I am apologising." — Turkish PM Recep Tayyip Erdoğan, 23 Nov 2011, citing official documents on Dersim.</p>
+            <a href="https://www.aljazeera.com/news/2011/11/24/erdogan-apologises-to-kurds-for-mass-killing" target="_blank" rel="noopener noreferrer" class="text-red-600 text-sm font-medium mt-2 inline-block hover:underline">Al Jazeera: Turkey's 2011 apology →</a>
+            <p class="text-xs text-slate-500 mt-2">Reported by Al Jazeera; see Turkish government archives for official transcript.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1940s–1970s: Iraqi–Kurdish Conflict and Barzani Era</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed">Iraq's republican regime negotiates with Mullah Mustafa Barzani. <strong>1970:</strong> Baghdad grants limited Kurdish autonomy; the agreement collapses by 1974. Kurdish peshmerga resist Iraqi forces; Iran and the US provide support. Britain's role diminishes after withdrawal from the Gulf; the UK prioritises relations with Baghdad. The conflict sets the stage for the Anfal campaign.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Photographic Record</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/640px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/320px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/640px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/960px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/80px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg" data-alt="Saddam Hussein and Mustafa Barzani, 10 March 1970" data-caption="Saddam Hussein and Mustafa Barzani, 10 March 1970, before the autonomy agreement. The agreement collapsed by 1974." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Iraqi-Kurdish_Autonomy_Agreement_1970.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/640px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/320px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/640px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Iraqi-Kurdish_Autonomy_Agreement_1970.jpg/960px-Iraqi-Kurdish_Autonomy_Agreement_1970.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Saddam Hussein and Mustafa Barzani, 10 March 1970, before the autonomy agreement" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Saddam Hussein and Mustafa Barzani, 10 March 1970, before the autonomy agreement. The agreement collapsed by 1974. <a href="https://commons.wikimedia.org/wiki/File:Iraqi-Kurdish_Autonomy_Agreement_1970.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg/640px-Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg/80px-Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg" data-alt="Mustafa Barzani in Mahabad Kurdish Republic" data-caption="Mustafa Barzani in the Mahabad Kurdish Republic, 1946. Kurdish nationalist leader during the Barzani era." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open portrait of Mustafa Barzani in Mahabad, 1946"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg/80px-Mustafa_Barzani_in_Mahabad_Kurdish_Republic.jpg" alt="Mustafa Barzani in the Mahabad Kurdish Republic, 1946" loading="lazy"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1983–1988: Anfal and Halabja</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed"><strong>1983:</strong> Iraq executes ~8,000 Barzani men. <strong>1970s–1980s:</strong> The Ba'athist regime persecutes Feyli Kurds (Shi'a Kurds)—expulsion, disappearance, and mass killing claim ~25,000 lives. <strong>Feb–Sep 1988:</strong> The Anfal campaign—led by "Chemical Ali"—uses chemical weapons, mass executions, and village destruction; 50,000–100,000 civilians killed. <strong>16 Mar 1988:</strong> Halabja chemical attack kills ~5,000 and injures ~10,000. UK policy during the Iran–Iraq War did not prioritise a chemical weapons ban; subsequent Foreign Office statements in parliamentary debate acknowledged that arms sales to Iraq in the 1980s were wrong (<a href="https://hansard.parliament.uk/commons/2013-02-28/debates/13022853000002/KurdishGenocide" target="_blank" rel="noopener noreferrer">Hansard</a>). UK researchers have documented long-term health effects of the attacks.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Archival Evidence</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/640px-Halabja_monument_of_chemical_attack.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/320px-Halabja_monument_of_chemical_attack.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/640px-Halabja_monument_of_chemical_attack.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/960px-Halabja_monument_of_chemical_attack.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/80px-Halabja_monument_of_chemical_attack.jpg" data-alt="Halabja monument commemorating the 1988 chemical attack" data-caption="Halabja monument (2013) commemorating the 16 March 1988 chemical attack." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Halabja_monument_of_chemical_attack.jpg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/640px-Halabja_monument_of_chemical_attack.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/320px-Halabja_monument_of_chemical_attack.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/640px-Halabja_monument_of_chemical_attack.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Halabja_monument_of_chemical_attack.jpg/960px-Halabja_monument_of_chemical_attack.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Halabja monument commemorating the 1988 chemical attack" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Halabja monument (2013) commemorating the 16 March 1988 chemical attack. <a href="https://commons.wikimedia.org/wiki/File:Halabja_monument_of_chemical_attack.jpg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png/640px-Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png/80px-Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png" data-alt="Archival photograph by Ahmad Nateghi (IRNA), 16 March 1988, documenting Halabja chemical attack" data-caption="Archival photograph by Ahmad Nateghi (IRNA), 16 March 1988." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png" data-source-name="View on Wikimedia Commons" aria-label="Open archival photograph of Halabja"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png/80px-Victims_of_Halabja_chemical_attack_photographed_by_Ahmad_Nateghi.png" alt="Archival photograph of Halabja chemical attack, 1988" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg/640px-The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg/80px-The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg" data-alt="1988 Iranian postage stamp commemorating Halabja victims" data-caption="1988 Iranian stamp commemorating Halabja victims." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:The_Tragedy_of_Chemical_Bombardment_of_Halabja_(1988_stamp).jpg" data-source-name="View on Wikimedia Commons" aria-label="Open 1988 commemorative stamp"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg/80px-The_Tragedy_of_Chemical_Bombardment_of_Halabja_%281988_stamp%29.jpg" alt="1988 Halabja commemorative stamp" loading="lazy"></button>
+            </div>
+          </div>
+          <div class="mt-4 p-4 rounded-lg bg-slate-50 border border-slate-200">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Official Record</h4>
+            <p class="text-sm text-slate-600 italic leading-relaxed">"The Anfal campaign was an Iraqi government operation that targeted the Iraqi Kurds... The evidence shows that the Iraqi regime committed genocide."</p>
+            <a href="https://www.hrw.org/reports/1993/iraqanfal/" target="_blank" rel="noopener noreferrer" class="text-red-600 text-sm font-medium mt-2 inline-block hover:underline">Human Rights Watch, Genocide in Iraq: The Anfal Campaign Against the Kurds (1993) →</a>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">1991: Operation Haven</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed"><strong>5 Apr:</strong> UN Security Council Resolution 688. <strong>6–7 Apr:</strong> Humanitarian airlifts begin (US-led Operation Provide Comfort; UK Operation Haven). <strong>17 Apr:</strong> British ground forces deploy; PM <strong>John Major</strong> spearheads the initiative. The UK deploys ~6,000 personnel—<strong>3 Commando Brigade Royal Marines</strong>, 40 and 45 Commandos—for a 58-day ground mission. RAF delivers 7,000+ tons of aid. <strong>24 Jul:</strong> Ground mission ends; no-fly zone continues.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Photographic Record</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/640px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/320px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/640px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg 640w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/80px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg" data-alt="Refugee camps near Turkey's border with Iraq, April 1991" data-caption="Refugee camps near Turkey's border with Iraq, April 1991. Kurds who fled Saddam's forces; Operation Provide Comfort. (NARA/DOD)" data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/640px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/320px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg/640px-Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg 640w" sizes="(max-width: 640px) 100vw, 640px" alt="Refugee camps near Turkey's border with Iraq, April 1991, Operation Provide Comfort" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Refugee camps near Turkey's border with Iraq, April 1991. Kurds who fled Saddam's forces; Operation Provide Comfort. (NARA/DOD) <a href="https://commons.wikimedia.org/wiki/File:Tents_fill_a_clearing_at_one_of_the_refugee_camps_established_near_Turkey%27s_border_with_Iraq_by_Kurds_who_fled_their_homes_in_northern_Iraq_to_escape_Iraqi_government_forces._Troops_-_DPLA_-_af18355394f7996fa95bce4467b221c7.jpeg" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/ProvideComfortBlackHawkvillage.jpg/640px-ProvideComfortBlackHawkvillage.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/ProvideComfortBlackHawkvillage.jpg/80px-ProvideComfortBlackHawkvillage.jpg" data-alt="Operation Provide Comfort Black Hawk" data-caption="US helicopter delivering aid to Kurdish refugee area, 1991. Operation Provide Comfort." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:ProvideComfortBlackHawkvillage.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open photograph of Operation Provide Comfort helicopter relief"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/ProvideComfortBlackHawkvillage.jpg/80px-ProvideComfortBlackHawkvillage.jpg" alt="US helicopter delivering aid to Kurdish refugee area, 1991" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg/640px-CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg/80px-CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg" data-alt="CH-46E Sea Knight at Zakho 1991" data-caption="US Marine CH-46E Sea Knight at Zakho, Iraq, April 1991 — near the first tent city for Kurdish refugees. Operation Provide Comfort." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:CH-46E_Sea_Knight_of_HMM-264_at_Zakho_(Iraq)_in_April_1991.jpeg" data-source-name="View on NARA / Wikimedia Commons" aria-label="Open photograph of US Marine helicopter at Zakho, April 1991"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg/80px-CH-46E_Sea_Knight_of_HMM-264_at_Zakho_%28Iraq%29_in_April_1991.jpeg" alt="CH-46E Sea Knight at Zakho, Iraq, April 1991" loading="lazy"></button>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="https://film.iwmcollections.org.uk/record/15969" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">IWM: Royal Marines footage (Operation Haven)</a>
+            <a href="https://www.iwm.org.uk/collections/photographs" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">IWM Photographs</a>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">2013: Genocide Recognition</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed"><strong>28 Feb 2013:</strong> The UK House of Commons holds a backbench business debate on Kurdish genocide, timed to the 25th anniversary of Anfal. The first Kurdish MP, <strong>Nadhim Zahawi</strong> (Conservative, Stratford-on-Avon), opens the debate, arguing that Iraqi Kurds "endured a systematic military programme of discrimination, demonisation, removal and death"—genocide, not war crime, because "one side could not and did not fight back." <strong>Ann Clwyd</strong> (Labour), who had raised the issue during the 1988 atrocities, <strong>Jeremy Corbyn</strong> (Labour), who criticised UK arms sales to Iraq, and <strong>Meg Munn</strong> (Labour), who chaired the Kurdish region APPG, speak in support. FCO Minister <strong>Alistair Burt</strong> acknowledges "appalling atrocities" but states that formal genocide designation is a "complex legal position"; the government does not change policy. The House agrees to encourage governments, the EU, and the UN to recognise the genocide. The Foreign Office later acknowledges that Britain was wrong to sell arms to Iraq during the 1980s.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Parliamentary Record</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-foundational" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/640px-House_of_Commons_Chamber.png" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/320px-House_of_Commons_Chamber.png 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/640px-House_of_Commons_Chamber.png 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/960px-House_of_Commons_Chamber.png 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/80px-House_of_Commons_Chamber.png" data-alt="Chamber of the House of Commons where the 2013 genocide debate was held" data-caption="Chamber of the House of Commons — where the 28 Feb 2013 Kurdish genocide debate was held." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:House_of_Commons_Chamber.png" data-source-name="View on Wikimedia Commons">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/640px-House_of_Commons_Chamber.png" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/320px-House_of_Commons_Chamber.png 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/640px-House_of_Commons_Chamber.png 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/House_of_Commons_Chamber.png/960px-House_of_Commons_Chamber.png 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Chamber of the House of Commons where the 2013 genocide debate was held" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Chamber of the House of Commons — where the 28 Feb 2013 Kurdish genocide debate was held. <a href="https://commons.wikimedia.org/wiki/File:House_of_Commons_Chamber.png" target="_blank" rel="noopener noreferrer">View on Wikimedia Commons</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Official_portrait_of_Nadhim_Zahawi_MP.jpg/640px-Official_portrait_of_Nadhim_Zahawi_MP.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Official_portrait_of_Nadhim_Zahawi_MP.jpg/80px-Official_portrait_of_Nadhim_Zahawi_MP.jpg" data-alt="Nadhim Zahawi MP" data-caption="Nadhim Zahawi MP, who led the backbench debate calling for recognition of Anfal as genocide." data-media-type="portrait" data-source-url="https://commons.wikimedia.org/wiki/File:Official_portrait_of_Nadhim_Zahawi_MP.jpg" data-source-name="View on Wikimedia Commons" aria-label="Open official portrait of Nadhim Zahawi MP"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Official_portrait_of_Nadhim_Zahawi_MP.jpg/80px-Official_portrait_of_Nadhim_Zahawi_MP.jpg" alt="Nadhim Zahawi MP, who led the 2013 genocide debate" loading="lazy"></button>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="https://hansard.parliament.uk/commons/2013-02-28/debates/13022853000002/KurdishGenocide" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">Hansard: Kurdish Genocide debate (28 Feb 2013)</a>
+          </div>
+        </div>
+
+        <div class="timeline-item pl-10 relative">
+          <div class="dot absolute -left-[13px] top-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white shadow transition-all"></div>
+          <h3 class="font-serif text-2xl font-semibold text-red-600">2014–Present: Operation Shader</h3>
+          <p class="text-slate-600 mt-3 leading-relaxed"><strong>9 Aug 2014:</strong> RAF humanitarian airdrops begin. <strong>26 Sep:</strong> Parliament authorises strikes; Operation Shader launches. <strong>30 Sep:</strong> First RAF strikes (Tornado GR4, Paveway IV, Brimstone). <strong>Oct 2014:</strong> UK deploys trainers to Irbil; British Army trains 21,000+ Peshmerga in infantry, counter-IED, and urban combat. RAF conducts 10,000+ sorties. <strong>2017:</strong> UK opposes the KRG independence referendum, supporting Iraqi territorial integrity.</p>
+          <div class="flex items-center gap-2 mt-8 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Photographic Record</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div class="media-gallery media-hero-contextual" data-gallery>
+            <div class="media-hero">
+              <figure>
+                <div data-gallery-item data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/640px-Female_Peshmerga_Training.jpg" data-srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/320px-Female_Peshmerga_Training.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/640px-Female_Peshmerga_Training.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/960px-Female_Peshmerga_Training.jpg 960w" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/80px-Female_Peshmerga_Training.jpg" data-alt="Peshmerga soldiers receive training from Coalition forces" data-caption="Peshmerga receiving training from Coalition forces." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:Female_Peshmerga_Training.jpg" data-source-name="View on DOD">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/640px-Female_Peshmerga_Training.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/320px-Female_Peshmerga_Training.jpg 320w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/640px-Female_Peshmerga_Training.jpg 640w, https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Female_Peshmerga_Training.jpg/960px-Female_Peshmerga_Training.jpg 960w" sizes="(max-width: 640px) 100vw, 640px" alt="Peshmerga soldiers receive training from Coalition forces" class="media-hero-img media-type-photo" loading="lazy">
+                </div>
+                <figcaption>Peshmerga receiving training from Coalition forces. <a href="https://commons.wikimedia.org/wiki/File:Female_Peshmerga_Training.jpg" target="_blank" rel="noopener noreferrer">View on DOD</a></figcaption>
+              </figure>
+            </div>
+            <div class="media-thumbnails">
+              <button type="button" data-gallery-thumb data-src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg/640px-RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg" data-thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg/80px-RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg" data-alt="RAF Tornado GR4 Operation Shader" data-caption="RAF Tornado GR4 with Paveway IV bombs at RAF Akrotiri, Cyprus, Sep 2014 — Operation Shader." data-media-type="photo" data-source-url="https://commons.wikimedia.org/wiki/File:RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg" data-source-name="View on MoD / Wikimedia Commons" aria-label="Open photograph of RAF Tornado GR4, Operation Shader"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg/80px-RAF_Tornado_GR4_armed_with_Paveway_IV_laser_guided_bombs_MOD_45159234.jpg" alt="RAF Tornado GR4 with Paveway IV bombs, September 2014" loading="lazy"></button>
+              <button type="button" data-gallery-thumb data-video="true" data-video-url="https://www.youtube.com/watch?v=Z2m9rx5PA2Q" aria-label="Play Sky News report: UK military action against ISIS in Iraq" class="media-thumb-btn-video">
+                <img src="https://img.youtube.com/vi/Z2m9rx5PA2Q/mqdefault.jpg" alt="Video thumbnail: Sky News report on Operation Shader" loading="lazy" width="80" height="60">
+              </button>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="https://www.iwm.org.uk/history/fighting-isis-in-the-middle-east" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">IWM: Fighting ISIS in the Middle East</a>
+            <a href="https://raf.mod.uk/what-we-do/our-history/operation-shader/" target="_blank" rel="noopener noreferrer" class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-200 transition-colors">RAF: Operation Shader</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="content-treaties" class="tab-content hidden">
+      <h2 class="font-serif text-4xl font-semibold text-slate-800 mb-10">The Crucible of Borders</h2>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="bg-white p-6 rounded-xl border-2 border-slate-200 shadow-sm card transition-shadow">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-serif text-2xl font-semibold text-slate-800">Treaty of Sèvres (1920)</h3>
+            <span class="bg-green-100 text-green-800 text-xs px-3 py-1.5 rounded-full font-bold">PROMISE</span>
+          </div>
+          <ul class="space-y-3 text-slate-600 text-sm leading-relaxed">
+            <li class="flex gap-2"><span class="text-green-600">•</span><span><strong>Articles 62-64:</strong> Envisioned an autonomous Kurdistan in Anatolia.</span></li>
+            <li class="flex gap-2"><span class="text-green-600">•</span><span><strong>Article 64:</strong> Provided a pathway for Mosul Kurds to join a potential independent state.</span></li>
+            <li class="flex gap-2"><span class="text-green-600">•</span><span><strong>Recognition:</strong> First international recognition of Kurdish political rights.</span></li>
+            <li class="flex gap-2"><span class="text-green-600">•</span><span><strong>Conditions:</strong> Provisions were conditional on commission reports, plebiscite, and League Council recommendation; the treaty was never implemented.</span></li>
+          </ul>
+        </div>
+        <div class="bg-white p-6 rounded-xl border-2 border-slate-200 shadow-sm card transition-shadow">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-serif text-2xl font-semibold text-slate-800">Treaty of Lausanne (1923)</h3>
+            <span class="bg-red-100 text-red-800 text-xs px-3 py-1.5 rounded-full font-bold">REVERSAL</span>
+          </div>
+          <ul class="space-y-3 text-slate-600 text-sm leading-relaxed">
+            <li class="flex gap-2"><span class="text-red-600">•</span><span><strong>Nullification:</strong> Replaced Sèvres and omitted all mentions of Kurdish autonomy.</span></li>
+            <li class="flex gap-2"><span class="text-red-600">•</span><span><strong>Stabilization:</strong> Prioritized the nation-state model to contain Bolshevik influence.</span></li>
+            <li class="flex gap-2"><span class="text-red-600">•</span><span><strong>The "Mosul Question":</strong> Solidified Iraq's northern border, locking millions of Kurds into the nascent state.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="content-diaspora" class="tab-content hidden">
+      <h2 class="font-serif text-4xl font-semibold text-slate-800 mb-10">The British-Kurdish Diaspora</h2>
+      <p class="text-slate-600 mb-10 text-lg leading-relaxed">From refugees to active citizens: A century of civic integration. Figures from ONS Census 2021 (ethnic group, detailed).</p>
+
+      <div class="grid md:grid-cols-3 gap-6 mb-12">
+        <div class="bg-white p-6 rounded-xl border-2 border-slate-200 shadow-sm text-center card hover:border-red-300 transition-colors">
+          <div class="h-1 w-12 bg-red-400 rounded-full mx-auto"></div>
+          <span class="text-slate-400 text-xs uppercase font-bold mt-4 block">Greater London</span>
+          <div class="text-4xl font-bold mt-1 text-slate-800">30,870</div>
+          <div class="text-green-600 text-sm mt-1 font-semibold">↑ 47% since 2011</div>
+          <p class="text-xs text-slate-500 mt-2">Boroughs: Hackney, Enfield, Haringey</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl border-2 border-slate-200 shadow-sm text-center card hover:border-red-300 transition-colors">
+          <div class="h-1 w-12 bg-red-400 rounded-full mx-auto"></div>
+          <span class="text-slate-400 text-xs uppercase font-bold mt-4 block">West Midlands</span>
+          <div class="text-4xl font-bold mt-1 text-slate-800">12,066</div>
+          <div class="text-green-600 text-sm mt-1 font-semibold">↑ 97% since 2011</div>
+          <p class="text-xs text-slate-500 mt-2">Hubs: Sandwell, Birmingham</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl border-2 border-slate-200 shadow-sm text-center card hover:border-red-300 transition-colors">
+          <div class="h-1 w-12 bg-red-400 rounded-full mx-auto"></div>
+          <span class="text-slate-400 text-xs uppercase font-bold mt-4 block">North West England</span>
+          <div class="text-4xl font-bold mt-1 text-slate-800">11,781</div>
+          <div class="text-green-600 text-sm mt-1 font-semibold">↑ 145% since 2011</div>
+          <p class="text-xs text-slate-500 mt-2">Hubs: Manchester, Bury</p>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="bg-red-50 p-6 rounded-xl border-2 border-red-100">
+          <h3 class="font-serif text-xl font-semibold mb-4 text-red-800">Key Figures & Milestones</h3>
+          <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+              <div class="w-2 h-2 rounded-full bg-red-600 mt-2 shrink-0"></div>
+              <div>
+                <h4 class="font-bold text-sm text-slate-800">Nadhim Zahawi</h4>
+                <p class="text-sm text-slate-700">Arrived as an 8-year-old child from Iraq; served as Chancellor of the Exchequer.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <div class="w-2 h-2 rounded-full bg-red-600 mt-2 shrink-0"></div>
+              <div>
+                <h4 class="font-bold text-sm text-slate-800">Feryal Clark</h4>
+                <p class="text-sm text-slate-700">First MP of Turkish-Kurdish and Alevi heritage (Enfield North); Minister for AI.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <div class="w-2 h-2 rounded-full bg-red-600 mt-2 shrink-0"></div>
+              <div>
+                <h4 class="font-bold text-sm text-slate-800">Ann Clwyd</h4>
+                <p class="text-sm text-slate-700">Labour MP who campaigned on Kurdish rights from the 1988 Anfal period; spoke in the 2013 genocide debate.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <div class="w-2 h-2 rounded-full bg-red-600 mt-2 shrink-0"></div>
+              <div>
+                <h4 class="font-bold text-sm text-slate-800">Genocide Recognition (2013)</h4>
+                <p class="text-sm text-slate-700">The House of Commons held a backbench debate (28 Feb 2013) and agreed to encourage governments and the UN to recognise the Anfal campaign as genocide; the UK government's legal position on designation did not change.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <div class="bg-slate-800 p-6 rounded-xl text-white">
+          <h3 class="font-serif text-xl font-semibold mb-4">Civic & Health Contributions</h3>
+          <div class="space-y-4">
+            <p class="text-sm text-slate-300 leading-relaxed">Organisations like <strong>Derman</strong> (est. 1991) provide health advocacy and mental health support for the community in partnership with the NHS.</p>
+            <p class="text-sm text-slate-300 leading-relaxed">The <strong>Kurdish Medical and Scientific Federation</strong> supports UK-KRI collaboration in higher education and healthcare.</p>
+            <div class="pt-4 border-t border-slate-700">
+              <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">Primary Source: Hansard</h4>
+              <p class="text-xs italic text-slate-400">"This greatness country offered us the priceless gifts of freedom and opportunity..." — Nadhim Zahawi, Loyal Address (2012).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="content-sources" class="tab-content hidden">
+      <h2 class="font-serif text-4xl font-semibold text-slate-800 mb-4">Works Cited</h2>
+      <p class="text-slate-600 mb-6 text-lg leading-relaxed">Primary and secondary sources for this report. Click a card to read more.</p>
+
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Primary & Institutional Sources</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+        <a href="https://hansard.parliament.uk/commons/2013-02-28/debates/13022853000002/KurdishGenocide" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Hansard, UK Parliament</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Kurdish Genocide</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Parliamentary backbench debate on Kurdish genocide (28 Feb 2013).</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.gov.uk/government/news/uk-response-to-the-conclusion-of-the-global-coalitions-military-mission-in-iraq" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">GOV.UK</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">UK Response to the Conclusion of the Global Coalition's Military Mission in Iraq</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Official government statement on the UK military mission in Iraq.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://archiveshub.jisc.ac.uk/data/gb186" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Archives Hub, Jisc</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Bell (Gertrude) Archive</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Digitised archive of Bell's letters, diaries, and photographs from the Middle East.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.unesco.org/en/memory-world/gertrude-bell-archive" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">UNESCO</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">The Gertrude Bell Archive - Memory of the World</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">UNESCO Memory of the World registration for the Gertrude Bell archive.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.iwm.org.uk/history/fighting-isis-in-the-middle-east" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Imperial War Museums</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Fighting ISIS in The Middle East</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">IWM's historical overview of the conflict against ISIS in the region.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://ueaeprints.uea.ac.uk/69191/1/ILHAN_KILIC-NOVEMBER_2018_MPhil_-HISTORY-THESIS_FULL.pdf" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">University of East Anglia</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Britain's Kurdish Policy and Kurdistan 1918–1923</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">MPhil thesis examining British policy toward Kurdistan in the post-WWI period.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://ciaotest.cc.columbia.edu/journals/tjir/v10i2/f_0024595_20092.pdf" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Columbia International Affairs Online</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Britain's Policy Toward Kurdistan at the End of the First World War</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Academic paper on British policy toward Kurdistan at the end of WWI.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.theworldwar.org/sites/default/files/2024-01/2023-end-ottoman-empire-treaties-sevres-lausanne-curriculum.pdf" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">National WWI Museum</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">The End of the Ottoman Empire - Treaties of Sèvres and Lausanne</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Educational curriculum on the treaties that ended the Ottoman Empire.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.hrw.org/reports/1993/iraqanfal/ANFALINT.htm" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Human Rights Watch</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Genocide in Iraq: The Anfal Campaign Against the Kurds</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">1993 report documenting the Anfal campaign, chemical weapons use, and mass killings.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.britannica.com/event/Treaty-of-Sevres" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Britannica</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Treaty of Sevres</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Definition, terms, significance, and facts of the Treaty of Sèvres.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/culturalidentity/ethnicity/bulletins/ethnicgroupenglandandwales/census2021" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Office for National Statistics</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Ethnic Group, England and Wales: Census 2021</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Official ONS data on ethnic identity; Kurdish population captured via write-in responses.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/5084852/full-print" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Charity Commission</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Sandwell and Birmingham Kurdish Community</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Official charity registration for the Kurdish community organisation.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+      </div>
+
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Additional Reading</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <a href="https://en.wikipedia.org/wiki/Kurds_in_the_United_Kingdom" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Wikipedia</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Kurds in the United Kingdom</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Overview of the Kurdish diaspora in the UK, including demographics and history.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://democracy.cityoflondon.gov.uk/documents/s121842/4%20-%20Day-Mer%20TurkishKurdish%20Community%20Centre.pdf" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">City of London</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Day-Mer Turkish/Kurdish Community Centre</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Documentation on the Turkish/Kurdish community centre in London.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://www.derman.org.uk/" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Derman</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">DERMAN: For The Well-Being of The Kurdish-Turkish Communities</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Health advocacy and mental health support for the community in partnership with the NHS.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://chawykurd.com/en/2025/09/19/britains-role-in-the-partition-of-greater-kurdistan-1916-1926/" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">Chawykurd</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">Britain's Role in the Partition of Greater Kurdistan (1916–1926)</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Analyses Britain's role in the partition of Greater Kurdistan between 1916 and 1926.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+        <a href="https://nlka.net/eng/from-sevres-to-lausanne-kurdish-society-and-the-nationstate-model/" target="_blank" rel="noopener noreferrer" class="source-card bg-white p-5 rounded-xl border-2 border-slate-200 shadow-sm hover:border-red-300 transition-all block text-left">
+          <span class="text-xs font-bold text-slate-400 uppercase">NLKA</span>
+          <h3 class="font-serif text-lg font-semibold text-slate-800 mt-2">From Sèvres to Lausanne: Kurdish Society and the Nation-State Model</h3>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">Academic analysis of Kurdish society and the transition from Sèvres to Lausanne.</p>
+          <span class="text-red-600 text-sm font-medium mt-3 inline-block">Read more →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+      <p class="text-slate-400 text-sm">Data compiled from UK Parliament Hansard, ONS Census 2021, The National Archives, and LSE Middle East Centre records.</p>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" aria-hidden="true" hidden>
+    <div class="lightbox__inner">
+      <button type="button" class="lightbox__close" aria-label="Close lightbox">×</button>
+      <button type="button" class="lightbox__prev" aria-label="Previous image">‹</button>
+      <button type="button" class="lightbox__next" aria-label="Next image">›</button>
+      <button type="button" class="lightbox__zoom" aria-label="Zoom image" style="display:none">⊕</button>
+      <img class="lightbox__img" src="" alt="" id="lightbox-img">
+      <p class="lightbox__caption" id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script>
+    function toggleArchive(btn) {
+      var expanded = btn.getAttribute('aria-expanded') === 'true';
+      var panel = document.getElementById(btn.getAttribute('aria-controls'));
+      if (panel) {
+        panel.classList.toggle('is-open', !expanded);
+        btn.setAttribute('aria-expanded', !expanded);
+      }
+    }
+    function showTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+      const tabEl = document.getElementById('tab-' + tabId);
+      if (tabEl) tabEl.classList.add('tab-active');
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+      const contentEl = document.getElementById('content-' + tabId);
+      if (contentEl) contentEl.classList.remove('hidden');
+    }
+
+    (function initGalleries() {
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbCaption = document.getElementById('lightbox-caption');
+      const lbClose = lightbox.querySelector('.lightbox__close');
+      const lbPrev = lightbox.querySelector('.lightbox__prev');
+      const lbNext = lightbox.querySelector('.lightbox__next');
+      const lbZoom = lightbox.querySelector('.lightbox__zoom');
+
+      let currentGallery = null;
+      let currentIndex = 0;
+      let focusBeforeOpen = null;
+      let zoomed = false;
+
+      function openLightbox(gallery, index) {
+        const items = gallery.dataItems;
+        const item = items[index];
+        if (!item || item.video) return;
+        currentGallery = gallery;
+        currentIndex = index;
+        focusBeforeOpen = document.activeElement;
+        lightbox.classList.add('is-open');
+        lightbox.removeAttribute('hidden');
+        lightbox.setAttribute('aria-hidden', 'false');
+        lbImg.src = item.src;
+        lbImg.alt = item.alt;
+        lbImg.style.transform = '';
+        zoomed = false;
+        lbCaption.innerHTML = item.captionHtml;
+        lbZoom.style.display = item.type === 'map' ? '' : 'none';
+        lbPrev.style.display = index > 0 ? '' : 'none';
+        var nextIdx = -1;
+        for (var j = index + 1; j < items.length; j++) if (!items[j].video) { nextIdx = j; break; }
+        lbNext.style.display = nextIdx >= 0 ? '' : 'none';
+        document.body.style.overflow = 'hidden';
+        gallery.setActiveThumb(index);
+        lbClose.focus();
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('hidden', '');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (focusBeforeOpen) focusBeforeOpen.focus();
+      }
+
+      function prevImageIndex(i) {
+        const items = currentGallery.dataItems;
+        for (let j = i - 1; j >= 0; j--) if (!items[j].video) return j;
+        return -1;
+      }
+      function nextImageIndex(i) {
+        const items = currentGallery.dataItems;
+        for (let j = i + 1; j < items.length; j++) if (!items[j].video) return j;
+        return -1;
+      }
+      function showIndex(i) {
+        if (!currentGallery) return;
+        const items = currentGallery.dataItems;
+        const item = items[i];
+        if (!item || item.video) return;
+        currentIndex = i;
+        lbImg.src = item.src;
+        lbImg.alt = item.alt;
+        lbImg.style.transform = '';
+        zoomed = false;
+        lbCaption.innerHTML = item.captionHtml;
+        lbPrev.style.display = prevImageIndex(i) >= 0 ? '' : 'none';
+        lbNext.style.display = nextImageIndex(i) >= 0 ? '' : 'none';
+        currentGallery.setActiveThumb(i);
+      }
+
+      function focusTrap(e) {
+        if (e.key !== 'Tab') return;
+        const focusables = lightbox.querySelectorAll('button, [href]');
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+
+      lbClose.addEventListener('click', closeLightbox);
+      lbPrev.addEventListener('click', function() { var p = prevImageIndex(currentIndex); if (p >= 0) showIndex(p); });
+      lbNext.addEventListener('click', function() { var n = nextImageIndex(currentIndex); if (n >= 0) showIndex(n); });
+      lbZoom.addEventListener('click', function() {
+        zoomed = !zoomed;
+        lbImg.style.transform = zoomed ? 'scale(1.5)' : 'scale(1)';
+      });
+      lightbox.addEventListener('click', function(e) { if (e.target === lightbox) closeLightbox(); });
+      lightbox.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') { var p = prevImageIndex(currentIndex); if (p >= 0) showIndex(p); }
+        else if (e.key === 'ArrowRight') { var n = nextImageIndex(currentIndex); if (n >= 0) showIndex(n); }
+        focusTrap(e);
+      });
+
+      document.querySelectorAll('[data-gallery]').forEach(function(galleryEl) {
+        const hero = galleryEl.querySelector('.media-hero');
+        const thumbContainers = galleryEl.querySelectorAll('.media-thumbnails');
+        if (!hero || !thumbContainers.length) return;
+
+        const items = [];
+        function buildCaptionHtml(caption, sourceUrl, sourceName) {
+          if (!caption && !sourceUrl) return '';
+          const src = sourceUrl ? '<a href="' + sourceUrl + '" target="_blank" rel="noopener noreferrer">' + (sourceName || 'Source') + '</a>' : '';
+          return (caption ? caption + (src ? '. ' : '') : '') + src;
+        }
+
+        const heroItem = hero.querySelector('[data-gallery-item]');
+        if (heroItem) {
+          const cap = heroItem.dataset.caption || '';
+          const srcUrl = heroItem.dataset.sourceUrl || '';
+          const srcName = heroItem.dataset.sourceName || 'Wikimedia Commons';
+          items.push({
+            src: heroItem.dataset.src || heroItem.querySelector('img')?.src,
+            srcset: heroItem.dataset.srcset,
+            thumb: heroItem.dataset.thumb,
+            alt: heroItem.dataset.alt || '',
+            captionHtml: heroItem.dataset.captionHtml || buildCaptionHtml(cap, srcUrl, srcName),
+            type: heroItem.dataset.mediaType || 'photo',
+            sourceUrl: srcUrl,
+            sourceName: srcName
+          });
+        }
+
+        thumbContainers.forEach(function(thumbContainer) {
+          thumbContainer.querySelectorAll('[data-gallery-thumb]').forEach(function(btn) {
+            const src = btn.dataset.src;
+            const video = btn.dataset.video === 'true';
+            if (video) {
+              items.push({ video: true, videoUrl: btn.dataset.videoUrl });
+            } else {
+              const cap = btn.dataset.caption || '';
+              const srcUrl = btn.dataset.sourceUrl || '';
+              const srcName = btn.dataset.sourceName || 'Wikimedia Commons';
+              items.push({
+                src: src,
+                thumb: btn.dataset.thumb || src,
+                alt: btn.dataset.alt || '',
+                captionHtml: btn.dataset.captionHtml || buildCaptionHtml(cap, srcUrl, srcName),
+                type: btn.dataset.mediaType || 'photo',
+                sourceUrl: srcUrl,
+                sourceName: srcName
+              });
+            }
+            var idx = items.length - 1;
+            if (btn.dataset.video === 'true') {
+              btn.addEventListener('click', function() {
+                window.open(btn.dataset.videoUrl, '_blank');
+              });
+            } else {
+              btn.addEventListener('click', function() {
+                openLightbox(galleryEl, idx);
+              });
+            }
+          });
+        });
+
+        galleryEl.dataItems = items;
+        galleryEl.setActiveThumb = function(i) {
+          var k = 0;
+          thumbContainers.forEach(function(thumbContainer) {
+            thumbContainer.querySelectorAll('[data-gallery-thumb]').forEach(function(b) {
+              if (b.dataset.video !== 'true') {
+                k++;
+                b.setAttribute('aria-current', k === i ? 'true' : 'false');
+              }
+            });
+          });
+        };
+
+        hero.querySelector('.media-hero-img')?.addEventListener('click', function() {
+          openLightbox(galleryEl, 0);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
